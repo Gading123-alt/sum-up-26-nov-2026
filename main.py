@@ -1,14 +1,32 @@
-"""Sum up 26 November 2026 world news in one image.
+"""make.fun entry: Sum up 26 November's world news in one image.
 
-Deterministic, no network: copies the bundled newspaper image
-to /output/entry.png. Running twice writes the same bytes.
+Deterministic, no network. Copies image.png to /output/entry.png.
 """
-import pathlib
+import os
 import shutil
+import sys
 
-SRC = pathlib.Path(__file__).parent / "image.png"
-DST = pathlib.Path("/output/entry.png")
+HERE = os.path.dirname(os.path.abspath(__file__))
 
-DST.parent.mkdir(parents=True, exist_ok=True)
-shutil.copyfile(SRC, DST)
-print(f"Wrote {DST} ({DST.stat().st_size} bytes)")
+
+def main():
+    src = os.path.join(HERE, "image.png")
+    out = os.environ.get("MAKEFUN_OUTPUT_DIR", "/output")
+    os.makedirs(out, exist_ok=True)
+    dst = os.path.join(out, "entry.png")
+    shutil.copyfile(src, dst)
+    # Verify the copy: read both files back and fail loudly on any
+    # mismatch or missing output, so a bad entry never ships silently.
+    with open(src, "rb") as f:
+        expected = f.read()
+    with open(dst, "rb") as f:
+        actual = f.read()
+    if actual != expected:
+        raise SystemExit("entry.png does not match image.png")
+    if not actual:
+        raise SystemExit("entry.png is empty")
+    print("wrote", dst, "(verified, %d bytes)" % len(actual))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
